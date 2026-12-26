@@ -1,7 +1,7 @@
 # Sổ Trọ cho iOS – thiết kế
 
 ## Mục đích
-Bản iOS tương đương Sổ Trọ 1.4 trên Android (`vn.troviet.sotro`): sổ quản lý nhà trọ cho chủ nhà, dùng ngoại tuyến, không tài khoản, không máy chủ riêng.
+Bản iOS tương đương Sổ Trọ 1.4.1 trên Android (`vn.troviet.sotro`): sổ quản lý nhà trọ cho chủ nhà, dùng ngoại tuyến, không tài khoản, không máy chủ riêng.
 
 ## Bản Android làm gì
 APK là một WebView chạy HTML/JS (khoảng 1.000 dòng) cộng lớp Java mỏng cho lưu trữ, chia sẻ, thông báo.
@@ -14,6 +14,7 @@ APK là một WebView chạy HTML/JS (khoảng 1.000 dòng) cộng lớp Java m�
 | Kỳ thuê | Tiền phòng thu đầu kỳ: một tháng tính từ ngày ghi mới (16/12 → 15/01). Có thể tự chọn kỳ khác, khi lập hoặc sau khi lập. |
 | Sửa hóa đơn | Sửa được mọi khoản, nhưng tổng mới không được thấp hơn số đã thu. Sửa hóa đơn mới nhất thì chỉ số của phòng và nháp kỳ sau đi theo. |
 | Xóa hóa đơn | Xóa được cả hóa đơn đã thu tiền, có hoàn tác. Chỉ số của phòng chỉ hoàn lại nếu chưa thay đổi. |
+| Tên phòng khi in | Luôn có đúng một chữ "Phòng": "101" và "phong 101" đều in thành "Phòng 101". |
 | Thu tiền | Thu từng phần, điều chỉnh. |
 | QR | Chuẩn VietQR/NAPAS, chỉ tính phần còn thiếu, dưới 500 triệu, nội dung tối đa 25 ký tự không dấu. |
 | Nhắc lịch | 08:00, trước ngày ghi 2 ngày, gộp các phòng cùng ngày. Ngày ghi chung mặc định là 16. |

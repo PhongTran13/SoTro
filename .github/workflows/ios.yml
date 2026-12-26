@@ -92,8 +92,8 @@ jobs:
             -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/SoTro.app Payload/
-          zip -qry SoTro-1.4-unsigned.ipa Payload
+          zip -qry SoTro-1.4.1-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: SoTro-ipa
-          path: SoTro-1.4-unsigned.ipa
+          path: SoTro-1.4.1-unsigned.ipa

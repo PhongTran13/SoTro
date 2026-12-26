@@ -1,12 +1,12 @@
 import XCTest
 @testable import SoTro
 
-/// So với kết quả chạy chính mã JavaScript trong SoTro-1.3.apk (android-1.3.json).
+/// So với kết quả chạy chính mã JavaScript trong SoTro-1.4.1.apk (android-1.4.1.json).
 final class ParityTests: XCTestCase {
     private var golden: [String: Any] = [:]
 
     override func setUpWithError() throws {
-        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "android-1.3", withExtension: "json"))
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "android-1.4.1", withExtension: "json"))
         golden = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     }
 
@@ -147,6 +147,13 @@ final class ParityTests: XCTestCase {
         book.meterDay = Book().meterDay
         let row = try XCTUnwrap(golden["defaultDay"] as? [Any])
         XCTAssertEqual(book.nextGroup(from: "2027-01-06")?.due, row[1] as? String)
+    }
+
+    func testPrintedRoomNames() throws {
+        for row in try rows("rooms") {
+            let name = try XCTUnwrap(row[0] as? String)
+            XCTAssertEqual(Bill.printedRoom(name), row[1] as? String, name)
+        }
     }
 
     func testReadyRooms() throws {

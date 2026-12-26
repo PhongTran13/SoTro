@@ -1,12 +1,21 @@
 import Foundation
 
 extension Bill {
+    /// Tên phòng in trên hóa đơn, luôn có đúng một chữ "Phòng" ở đầu: "101", "phong 101" → "Phòng 101".
+    static func printedRoom(_ name: String) -> String {
+        let name = name.precomposedStringWithCanonicalMapping.trimmed
+        let code = name.replacingOccurrences(of: "^ph[òo]ng(?:\\s*[:–-]\\s*|\\s+|(?=[0-9])|$)", with: "",
+                                             options: [.regularExpression, .caseInsensitive]).trimmed
+        return code.isEmpty ? "Phòng" : "Phòng \(code)"
+    }
+
     /// Hóa đơn dạng chữ để gửi qua tin nhắn. Cũng dùng làm mô tả ảnh cho VoiceOver.
     func text(title: String, payment: Payment?) -> String {
         let cost = charges
         var lines = [
-            "\(title) • \(room.name)",
+            title,
             "Hóa đơn tháng \(Day.display(m))",
+            Bill.printedRoom(room.name),
             room.person,
             "Từ ngày \(Day.display(from)) đến ngày \(Day.display(to))",
             "Điện nước: \(Day.display(readFrom)) – \(Day.display(readTo))",

@@ -48,8 +48,7 @@ struct InvoiceImage {
             y = block(text, x: 240, y: y, width: right - 240, align: .right, weight: .bold)
         }
         y = block("HÓA ĐƠN", x: left, y: y + 15, width: right - left, align: .center, weight: .bold, size: 41)
-        let place = [room.name, room.address.isEmpty ? info.address : room.address].filter { !$0.isEmpty }
-        y = block(place.joined(separator: ", "), x: left, y: y, width: right - left, align: .center, weight: .bold)
+        y = block(Bill.printedRoom(room.name), x: left, y: y, width: right - left, align: .center, weight: .bold)
         y = block("Từ ngày \(Day.display(bill.from)) đến ngày \(Day.display(bill.to))",
                   x: left, y: y + 6, width: right - left, align: .center, weight: .italic)
         y = max(block("Người thuê: \(room.person)", x: left + 10, y: y, width: 595, weight: .bold),
