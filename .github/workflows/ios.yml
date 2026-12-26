@@ -7,34 +7,50 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  ios:
+  test:
+    name: Kiểm thử
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-
-      - name: Kiểm thử trên iPhone giả lập
+      - name: Chạy kiểm thử trên iPhone giả lập
         run: |
-          set -o pipefail
-          xcodebuild -version
           DEVICE=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
-          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
-          xcodebuild test -project SoTro.xcodeproj -scheme SoTro \
-            -destination "id=$DEVICE" -derivedDataPath build/test \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E 'error:|warning:|Test Case|\*\* ' || { tail -60 test.log; exit 1; }
+          bash .github/bao-loi.sh test.log xcodebuild test -project SoTro.xcodeproj -scheme SoTro \
+            -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+          echo "::notice title=Kiểm thử::$(grep -E 'Executed [0-9]+ test' test.log | tail -1)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nhat-ky-kiem-thu
+          path: test.log
 
-      - name: Chụp màn hình
-        continue-on-error: true
+  screenshots:
+    name: Chụp màn hình
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Biên dịch và chụp
         run: |
-          mkdir -p shots
+          DEVICE=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$DEVICE" &
+          bash .github/bao-loi.sh build.log xcodebuild build -project SoTro.xcodeproj -scheme SoTro \
+            -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO
           xcrun simctl bootstatus "$DEVICE" -b
-          xcrun simctl install "$DEVICE" build/test/Build/Products/Debug-iphonesimulator/SoTro.app
+          xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/SoTro.app
+          mkdir -p shots
           shot() {
             xcrun simctl launch --terminate-running-process "$DEVICE" vn.troviet.sotro -demo "${@:2}"
-            sleep 6
+            sleep 5
             xcrun simctl io "$DEVICE" screenshot "shots/$1.png"
           }
+          shot khoi-dong
           for look in light dark; do
             xcrun simctl ui "$DEVICE" appearance $look
             for tab in overview rooms meters bills cash; do shot "$look-$tab" -tab $tab; done
@@ -43,27 +59,25 @@ jobs:
           xcrun simctl ui "$DEVICE" appearance light
           xcrun simctl ui "$DEVICE" content_size accessibility-extra-large
           for tab in overview meters; do shot "chu-lon-$tab" -tab $tab; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: man-hinh
+          path: shots
 
-      - name: Đóng gói IPA chưa ký
+  ipa:
+    name: Đóng gói IPA chưa ký
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Biên dịch cho iPhone thật
         run: |
-          set -o pipefail
-          xcodebuild build -project SoTro.xcodeproj -scheme SoTro -configuration Release \
-            -destination 'generic/platform=iOS' -derivedDataPath build/device \
-            CODE_SIGNING_ALLOWED=NO | grep -E 'error:|warning:|\*\* '
-          mkdir -p Payload
-          cp -R build/device/Build/Products/Release-iphoneos/SoTro.app Payload/
+          bash .github/bao-loi.sh build.log xcodebuild build -project SoTro.xcodeproj -scheme SoTro \
+            -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/SoTro.app Payload/
           zip -qry SoTro-1.2-unsigned.ipa Payload
-
       - uses: actions/upload-artifact@v4
         with:
           name: SoTro-ipa
           path: SoTro-1.2-unsigned.ipa
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: man-hinh
-          path: |
-            shots
-            test.log
-          if-no-files-found: ignore

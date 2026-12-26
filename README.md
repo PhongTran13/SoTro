@@ -21,7 +21,7 @@ Apple chỉ cho biên dịch app iOS trên macOS. Dự án có sẵn cấu hình
    - `SoTro-ipa`: app chưa ký, dùng ở bước 2.
    - `man-hinh`: ảnh chụp các màn hình ở chế độ sáng, tối, chữ lớn.
 
-Nếu lượt chạy báo đỏ, tệp `test.log` trong `man-hinh` ghi rõ lỗi.
+Nếu lượt chạy báo đỏ, lỗi hiện ngay ở mục Annotations trên trang của lượt chạy đó.
 
 Kho Private dùng số phút Actions miễn phí hằng tháng, và máy macOS trừ phút nhanh hơn máy Linux nhiều lần. Kho Public thì không trừ.
 
