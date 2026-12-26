@@ -26,6 +26,11 @@ struct SoTroApp: App {
                let tab = AppTab(rawValue: arguments[index + 1]) {
                 Router.shared.tab = tab
             }
+            if let index = arguments.firstIndex(of: "-sheet"), arguments.indices.contains(index + 1) {
+                let sheets: [String: AppSheet] = ["room": .room(1), "bill": .bill, "review": .review, "schedule": .schedule,
+                                                  "transfer": .transfer, "info": .info, "cost": .cost(nil)]
+                Router.shared.sheet = sheets[arguments[index + 1]]
+            }
             if arguments.contains("-bill"), let bill = store.book.bills.first {
                 Router.shared.show(bill: bill.uid)
             }

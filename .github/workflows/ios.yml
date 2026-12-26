@@ -50,6 +50,17 @@ jobs:
             sleep 5
             xcrun simctl io "$DEVICE" screenshot "shots/$1.png"
           }
+          # Màn hình trắng thì chờ thêm; vẫn trắng thì ghi lại app đang kẹt ở đâu.
+          check() {
+            for i in 1 2 3 4; do
+              [ "$(stat -f%z "shots/$1.png")" -gt 120000 ] && return
+              sleep 6
+              xcrun simctl io "$DEVICE" screenshot "shots/$1.png"
+            done
+            sample "$(pgrep -x SoTro | head -1)" 2 -file "shots/$1.txt" || true
+            text=$(grep -E '^ ' "shots/$1.txt" | cut -c1-160 | head -90)
+            text=${text//'%'/'%25'}; echo "::warning title=Màn hình trắng $1::${text//$'\n'/'%0A'}"
+          }
           shot khoi-dong
           for look in light dark; do
             xcrun simctl ui "$DEVICE" appearance $look
@@ -57,9 +68,12 @@ jobs:
             shot "$look-bill" -bill
           done
           xcrun simctl ui "$DEVICE" appearance light
+          for sheet in room bill review schedule transfer info; do shot "mau-$sheet" -sheet $sheet; done
           xcrun simctl ui "$DEVICE" content_size accessibility-extra-large
-          for tab in overview meters; do shot "chu-lon-$tab" -tab $tab; done
+          for tab in overview rooms meters bills cash; do shot "chu-lon-$tab" -tab $tab; check "chu-lon-$tab"; done
+          shot chu-lon-mau-room -sheet room
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: man-hinh
           path: shots

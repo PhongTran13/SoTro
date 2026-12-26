@@ -10,6 +10,10 @@ enum SampleData {
         book.info.address = "12 Đường Số 3, Quận 7"
         book.info.tel = "0900 000 000"
         book.info.owner = "Chủ nhà"
+        book.info.bin = "970436"
+        book.info.account = "000000000001"
+        book.info.holder = "TAI KHOAN MAU"
+        book.info.qrEnabled = true
         let tenants = [("Phòng 101", "Nguyễn Văn An", 2_800_000), ("Phòng 102", "Trần Thị Bình", 3_000_000),
                        ("Phòng 201", "Lê Minh Châu", 3_200_000), ("Phòng 202", "Phạm Thu Dung", 3_200_000),
                        ("Phòng 301", "", 3_500_000)]

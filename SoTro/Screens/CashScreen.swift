@@ -13,8 +13,8 @@ struct CashScreen: View {
 
         NavigationStack {
             List {
+                MonthBar()
                 Section {
-                    MonthBar()
                     SummaryCard(title: "Chênh lệch thu chi", amount: paid - spent,
                                 progress: total > 0 ? Double(paid) / Double(total) : 0,
                                 left: ("Đã thu", paid), right: ("Đã chi", spent))
@@ -36,7 +36,7 @@ struct CashScreen: View {
                 }
                 Section {
                     ForEach(receipts) { BillRow(bill: $0, receipt: true) }
-                    if receipts.isEmpty { Text("Chưa thu tiền trong kỳ.").foregroundStyle(.secondary) }
+                    if receipts.isEmpty { Text("Chưa thu tiền trong kỳ.").foregroundStyle(Color.secondary) }
                 } header: {
                     Text("Tiền đã thu")
                 } footer: {

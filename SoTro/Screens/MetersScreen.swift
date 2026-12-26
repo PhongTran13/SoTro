@@ -18,8 +18,8 @@ struct MetersScreen: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 List {
+                    MonthBar()
                     Section {
-                        MonthBar()
                         if rooms.isEmpty {
                             empty(hasBills: !done.isEmpty)
                         } else {
@@ -84,7 +84,7 @@ struct MetersScreen: View {
         SplitRow {
             VStack(alignment: .leading, spacing: 2) {
                 Text(room.name).font(.headline)
-                Text(room.person).font(.subheadline).foregroundStyle(.secondary)
+                Text(room.person).font(.subheadline).foregroundStyle(Color.secondary)
             }
         } trailing: {
             if case .ready = reading {
@@ -106,13 +106,13 @@ struct MetersScreen: View {
         switch reading {
         case .missing:
             Text("\(Money.cash(room.electric))/kWh · \(Money.cash(room.water))/m³")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(Color.secondary)
         case .invalid(let message):
             Label(message, systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline).foregroundStyle(.red)
         case .ready(_, _, let cost):
             Text("\(cost.electricUsed) kWh · \(Money.cash(cost.electric))\n\(cost.waterUsed) m³ · \(Money.cash(cost.water))")
-                .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                .font(.subheadline).foregroundStyle(Color.secondary).monospacedDigit()
         }
     }
 
@@ -121,7 +121,7 @@ struct MetersScreen: View {
         let old = kind == .electric ? room.e : room.w
         let key: WritableKeyPath<Draft, String> = kind == .electric ? \.ne : \.nw
         return VStack(alignment: .leading, spacing: 6) {
-            Text("\(name) · Cũ \(String(old))").font(.subheadline).foregroundStyle(.secondary)
+            Text("\(name) · Cũ \(String(old))").font(.subheadline).foregroundStyle(Color.secondary)
             TextField("Số mới", text: Binding(
                 get: { store.book.draft(for: room, in: month)[keyPath: key] },
                 set: { value in
@@ -156,7 +156,7 @@ struct MetersScreen: View {
                 Text(bill.room.name)
             } trailing: {
                 Text("\(bill.charges.electricUsed) kWh · \(bill.charges.waterUsed) m³")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(Color.secondary)
             }
         }
     }
@@ -199,7 +199,7 @@ struct ReviewForm: View {
                     Toggle(isOn: $item.isChosen) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.room.name)
-                            Text(Money.cash(item.total)).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                            Text(Money.cash(item.total)).font(.subheadline).foregroundStyle(Color.secondary).monospacedDigit()
                         }
                     }
                 }

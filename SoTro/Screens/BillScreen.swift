@@ -93,9 +93,9 @@ private struct BillDetail: View {
 
     @ViewBuilder private var transfer: some View {
         if bill.due <= 0 {
-            Label("Đã thu đủ, không cần chuyển khoản.", systemImage: "checkmark.circle.fill").foregroundStyle(.secondary)
+            Label("Đã thu đủ, không cần chuyển khoản.", systemImage: "checkmark.circle.fill").foregroundStyle(Color.secondary)
         } else if bill.due >= Payment.amountLimit {
-            Text("Số tiền còn lại vượt hạn mức của mã QR này.").foregroundStyle(.secondary)
+            Text("Số tiền còn lại vượt hạn mức của mã QR này.").foregroundStyle(Color.secondary)
         } else if let payment {
             LabeledContent(payment.bank, value: payment.account)
             LabeledContent("Chủ tài khoản", value: payment.holder)

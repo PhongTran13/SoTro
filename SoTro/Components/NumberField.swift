@@ -20,7 +20,7 @@ struct NumberRow: View {
             HStack(spacing: 4) {
                 NumberField(label: title, value: $value, grouped: grouped)
                 if !unit.isEmpty {
-                    Text(unit).foregroundStyle(.secondary).accessibilityHidden(true)
+                    Text(unit).foregroundStyle(Color.secondary).accessibilityHidden(true)
                 }
             }
         } label: {

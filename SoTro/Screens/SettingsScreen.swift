@@ -253,7 +253,7 @@ struct ScheduleForm: View {
             if enabled, let group = changed.nextGroup(from: Day.today) {
                 Section("Lời nhắc tiếp theo") {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(Day.short(group.remind)) lúc 08:00").font(.subheadline).foregroundStyle(.secondary)
+                        Text("\(Day.short(group.remind)) lúc 08:00").font(.subheadline).foregroundStyle(Color.secondary)
                         Text("Ghi điện nước ngày \(Day.short(group.due))").font(.headline)
                         Text("\(group.roomNames). Chạm để nhập chỉ số.")
                     }
@@ -271,7 +271,7 @@ struct ScheduleForm: View {
                 Task { await Reminders.requestPermission(); await refresh() }
             }
         case .denied:
-            Text("Thông báo đang bị tắt cho Sổ Trọ.").foregroundStyle(.secondary)
+            Text("Thông báo đang bị tắt cho Sổ Trọ.").foregroundStyle(Color.secondary)
             Button("Mở Cài đặt") {
                 if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
             }

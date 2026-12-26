@@ -16,8 +16,8 @@ struct BillsScreen: View {
         }
         NavigationStack(path: $router.billPath) {
             List {
+                MonthBar()
                 Section {
-                    MonthBar()
                     Picker("Lọc hóa đơn", selection: $filter) {
                         ForEach(Filter.allCases, id: \.self) { Text($0.rawValue) }
                     }
@@ -128,7 +128,7 @@ struct BillForm: View {
                 }
             }
         } else {
-            Text("Nhập đủ chỉ số và tiền để xem tổng.").foregroundStyle(.secondary)
+            Text("Nhập đủ chỉ số và tiền để xem tổng.").foregroundStyle(Color.secondary)
         }
     }
 

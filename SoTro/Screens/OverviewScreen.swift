@@ -12,8 +12,8 @@ struct OverviewScreen: View {
 
         NavigationStack {
             List {
+                MonthBar()
                 Section {
-                    MonthBar()
                     SummaryCard(title: "Đã thu theo kỳ hóa đơn", amount: paid,
                                 progress: total > 0 ? Double(paid) / Double(total) : 0,
                                 left: ("Tổng hóa đơn", total), right: ("Còn phải thu", total - paid))
@@ -31,7 +31,7 @@ struct OverviewScreen: View {
                     Section("Cần thu trong kỳ") {
                         ForEach(owing) { BillRow(bill: $0) }
                         if owing.isEmpty {
-                            Text("Không có hóa đơn còn nợ.").foregroundStyle(.secondary)
+                            Text("Không có hóa đơn còn nợ.").foregroundStyle(Color.secondary)
                         }
                     }
                 }
@@ -63,7 +63,7 @@ struct OverviewScreen: View {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).foregroundStyle(Color.primary)
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                    Text(detail).font(.subheadline).foregroundStyle(Color.secondary)
                 }
             } icon: {
                 Image(systemName: symbol)

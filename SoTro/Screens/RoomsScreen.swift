@@ -46,12 +46,12 @@ struct RoomsScreen: View {
         SplitRow {
             VStack(alignment: .leading, spacing: 2) {
                 Text(room.name).foregroundStyle(Color.primary)
-                Text(room.isOccupied ? room.person : "Phòng trống").font(.subheadline).foregroundStyle(.secondary)
+                Text(room.isOccupied ? room.person : "Phòng trống").font(.subheadline).foregroundStyle(Color.secondary)
             }
         } trailing: {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Money.cash(room.rent)).monospacedDigit().foregroundStyle(Color.primary)
-                Text("mỗi tháng").font(.subheadline).foregroundStyle(.secondary)
+                Text("mỗi tháng").font(.subheadline).foregroundStyle(Color.secondary)
             }
         }
         .accessibilityElement(children: .combine)

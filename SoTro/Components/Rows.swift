@@ -5,6 +5,10 @@ struct MonthBar: View {
     @Environment(Store.self) private var store
 
     var body: some View {
+        Section { bar }.listSectionSpacing(4)
+    }
+
+    private var bar: some View {
         HStack {
             step("chevron.left", "Tháng trước", -1)
             Spacer()
@@ -115,13 +119,13 @@ struct BillRow: View {
             SplitRow {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(bill.room.name)
-                    Text(bill.room.person).font(.subheadline).foregroundStyle(.secondary)
+                    Text(bill.room.person).font(.subheadline).foregroundStyle(Color.secondary)
                 }
             } trailing: {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(Money.cash(receipt ? bill.paid : bill.due > 0 ? bill.due : bill.total)).monospacedDigit()
                     if receipt {
-                        Text("Đã thu").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Đã thu").font(.subheadline).foregroundStyle(Color.secondary)
                     } else {
                         StatusLabel(isOwing: bill.due > 0)
                     }
@@ -169,7 +173,7 @@ struct ScheduleRows: View {
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Nhắc ghi điện nước").foregroundStyle(Color.primary)
-                        Text("Trước 2 ngày, lúc 08:00").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Trước 2 ngày, lúc 08:00").font(.subheadline).foregroundStyle(Color.secondary)
                     }
                 } icon: {
                     Image(systemName: state == .on ? "bell.fill" : "bell.slash")
@@ -186,7 +190,7 @@ struct ScheduleRows: View {
                 SplitRow {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(group.roomNames).foregroundStyle(Color.primary)
-                        Text(detail(group)).font(.subheadline).foregroundStyle(.secondary)
+                        Text(detail(group)).font(.subheadline).foregroundStyle(Color.secondary)
                     }
                 } trailing: {
                     Text("Ghi số")
