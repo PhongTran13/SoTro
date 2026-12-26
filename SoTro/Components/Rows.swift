@@ -109,6 +109,16 @@ struct SplitRow<Leading: View, Trailing: View>: View {
     }
 }
 
+/// Phần bên phải của `SplitRow`: canh phải, và canh trái khi chữ quá lớn phải xuống dòng.
+struct TrailingStack<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) { content }
+    }
+}
+
 struct BillRow: View {
     let bill: Bill
     /// Hiện số đã thu thay cho số còn nợ.
@@ -122,7 +132,7 @@ struct BillRow: View {
                     Text(bill.room.person).font(.subheadline).foregroundStyle(Color.secondary)
                 }
             } trailing: {
-                VStack(alignment: .trailing, spacing: 2) {
+                TrailingStack {
                     Text(Money.cash(receipt ? bill.paid : bill.due > 0 ? bill.due : bill.total)).monospacedDigit()
                     if receipt {
                         Text("Đã thu").font(.subheadline).foregroundStyle(Color.secondary)

@@ -57,6 +57,13 @@ struct FormSheet<Content: View>: View {
     }
 }
 
+extension View {
+    /// Sheet nửa màn hình, nền đặc để chữ phía sau không lẫn vào biểu mẫu.
+    func mediumSheet() -> some View {
+        presentationDetents([.medium, .large]).presentationBackground(Color(.systemGroupedBackground))
+    }
+}
+
 /// Chọn ngày, lưu dưới dạng "yyyy-MM-dd".
 struct DayRow: View {
     let title: String
@@ -98,9 +105,9 @@ struct OptionalDayRow: View {
 struct TextRow: View {
     let title: String
     @Binding var text: String
-    var prompt = ""
+    var prompt = "Chưa nhập"
 
-    init(_ title: String, text: Binding<String>, prompt: String = "") {
+    init(_ title: String, text: Binding<String>, prompt: String = "Chưa nhập") {
         self.title = title
         _text = text
         self.prompt = prompt

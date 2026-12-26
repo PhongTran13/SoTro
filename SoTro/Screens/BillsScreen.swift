@@ -242,7 +242,7 @@ struct PeriodForm: View {
                 Text("Chỉ đổi kỳ thuê trên hóa đơn này. Ngày ghi điện nước và số tiền vẫn giữ nguyên.")
             }
         }
-        .presentationDetents([.medium, .large])
+        .mediumSheet()
     }
 
     private func save() throws -> Bool {

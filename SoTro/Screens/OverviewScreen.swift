@@ -54,6 +54,7 @@ struct OverviewScreen: View {
         } actions: {
             Button("Thêm phòng đầu tiên") { router.sheet = .room(nil) }
                 .buttonStyle(.borderedProminent)
+                    .tint(.brand)
                 .controlSize(.large)
         }
     }

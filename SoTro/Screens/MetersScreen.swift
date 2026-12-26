@@ -66,6 +66,7 @@ struct MetersScreen: View {
                         Text("Kiểm tra và lập hóa đơn (\(ready))").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(.brand)
                     .controlSize(.large)
                     .padding(.horizontal, 20)
                     .padding(.bottom, 8)

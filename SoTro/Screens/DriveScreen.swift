@@ -47,7 +47,7 @@ struct DriveSection: View {
 
     @ViewBuilder private func connected(_ status: DriveBackup.Status) -> some View {
         if !status.issue.isEmpty {
-            Label(status.issue, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color("Owing"))
+            Label(status.issue, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.owing)
         }
         if status.enabled, drive.backgroundOff {
             Text("iOS chưa cho chạy nền. Bật Làm mới ứng dụng nền trong Cài đặt, hoặc mở Sổ Trọ mỗi ngày để sao lưu.")

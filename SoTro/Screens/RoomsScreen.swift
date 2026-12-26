@@ -49,7 +49,7 @@ struct RoomsScreen: View {
                 Text(room.isOccupied ? room.person : "Phòng trống").font(.subheadline).foregroundStyle(Color.secondary)
             }
         } trailing: {
-            VStack(alignment: .trailing, spacing: 2) {
+            TrailingStack {
                 Text(Money.cash(room.rent)).monospacedDigit().foregroundStyle(Color.primary)
                 Text("mỗi tháng").font(.subheadline).foregroundStyle(Color.secondary)
             }
@@ -64,7 +64,7 @@ struct RoomsScreen: View {
             } description: {
                 Text("Nhập giá thuê, khách và chỉ số ban đầu.")
             } actions: {
-                Button("Thêm phòng") { router.sheet = .room(nil) }.buttonStyle(.borderedProminent)
+                Button("Thêm phòng") { router.sheet = .room(nil) }.buttonStyle(.borderedProminent).tint(.brand)
             }
         } else {
             ContentUnavailableView("Không có kết quả", systemImage: "magnifyingglass",

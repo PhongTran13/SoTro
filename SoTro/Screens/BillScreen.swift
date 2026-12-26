@@ -189,7 +189,7 @@ struct PaymentForm: View {
                 Text("\(bill.room.name) còn \(Money.cash(bill.due)).")
             }
         }
-        .presentationDetents([.medium, .large])
+        .mediumSheet()
     }
 
     private func save() throws -> Bool {
@@ -216,7 +216,7 @@ struct AdjustForm: View {
                 Text("Tổng hóa đơn \(Money.cash(bill.total)).")
             }
         }
-        .presentationDetents([.medium, .large])
+        .mediumSheet()
     }
 
     private func save() throws -> Bool {
@@ -246,6 +246,6 @@ struct MemoForm: View {
                 Text("Trên mã QR: \(clean.isEmpty ? "chưa có" : clean) (\(clean.count)/\(Payment.memoLimit) ký tự)")
             }
         }
-        .presentationDetents([.medium, .large])
+        .mediumSheet()
     }
 }

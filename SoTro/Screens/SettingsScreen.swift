@@ -24,11 +24,12 @@ struct SettingsScreen: View {
                 Button { router.sheet = .info } label: {
                     LabeledContent("Thông tin in trên hóa đơn", value: store.book.title)
                 }
+                .foregroundStyle(Color.primary, Color.secondary)
                 Button { router.sheet = .transfer } label: {
                     LabeledContent("QR chuyển khoản", value: accountName)
                 }
+                .foregroundStyle(Color.primary, Color.secondary)
             }
-            .foregroundStyle(Color.primary)
             Section {
                 Button("Xuất bản sao lưu", action: export)
                 Button("Khôi phục từ tệp") { importing = true }
