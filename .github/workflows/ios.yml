@@ -14,13 +14,18 @@ concurrency:
 jobs:
   test:
     name: Kiểm thử
-    runs-on: macos-26
-    timeout-minutes: 30
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Chọn Xcode 26
+        run: |
+          APP=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$APP"
+          echo "::notice title=Xcode::$(xcodebuild -version | tr '\n' ' ')"
       - name: Chạy kiểm thử trên iPhone giả lập
         run: |
-          DEVICE=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
+          DEVICE=$(xcrun simctl list devices available | grep -E '^ +iPhone 1[67]( Pro)? \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
           bash .github/bao-loi.sh test.log xcodebuild test -project SoTro.xcodeproj -scheme SoTro \
             -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO
           echo "::notice title=Kiểm thử::$(grep -E 'Executed [0-9]+ test' test.log | tail -1)"
@@ -32,13 +37,18 @@ jobs:
 
   screenshots:
     name: Chụp màn hình
-    runs-on: macos-26
-    timeout-minutes: 30
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Chọn Xcode 26
+        run: |
+          APP=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$APP"
+          echo "::notice title=Xcode::$(xcodebuild -version | tr '\n' ' ')"
       - name: Biên dịch và chụp
         run: |
-          DEVICE=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
+          DEVICE=$(xcrun simctl list devices available | grep -E '^ +iPhone 1[67]( Pro)? \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$DEVICE" &
           bash .github/bao-loi.sh build.log xcodebuild build -project SoTro.xcodeproj -scheme SoTro \
             -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO
