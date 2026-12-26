@@ -14,6 +14,9 @@ enum AppSheet: Hashable, Identifiable {
     case info
     case transfer
     case schedule
+    case driveConnect
+    case driveRestore
+    case driveHistory
     case payment(UUID)
     case adjust(UUID)
     case memo(UUID)

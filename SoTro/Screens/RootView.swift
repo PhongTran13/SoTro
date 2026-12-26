@@ -43,6 +43,7 @@ struct RootView: View {
         .onChange(of: router.dueToOpen, initial: true) { _, due in open(due) }
         .onChange(of: phase, initial: true) { _, phase in
             if phase != .inactive { Task { await store.syncReminders() } }
+            if phase == .active { Task { await DriveBackup.shared.runIfDue() } }
         }
     }
 
@@ -73,6 +74,9 @@ private struct SheetContent: View {
         case .info: InfoForm(title: store.book.title, info: store.book.info)
         case .transfer: TransferForm(info: store.book.info)
         case .schedule: ScheduleForm(book: store.book)
+        case .driveConnect: DriveConnectForm()
+        case .driveRestore: DriveRestoreForm()
+        case .driveHistory: DriveHistoryForm()
         case .payment(let id): if let bill = store.book.bill(id) { PaymentForm(bill: bill) }
         case .adjust(let id): if let bill = store.book.bill(id) { AdjustForm(bill: bill) }
         case .memo(let id): if let bill = store.book.bill(id) { MemoForm(bill: bill) }

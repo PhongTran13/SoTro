@@ -1,6 +1,6 @@
 # Sổ Trọ cho iPhone
 
-Bản iOS của Sổ Trọ 1.3, viết bằng SwiftUI. Chạy trên iOS 17 trở lên, dùng ngoại tuyến, không có thư viện ngoài. Thiết kế và các điểm khác bản Android nằm trong [docs/THIET-KE.md](docs/THIET-KE.md).
+Bản iOS của Sổ Trọ 1.4, viết bằng SwiftUI. Chạy trên iOS 17 trở lên, dùng ngoại tuyến, không có thư viện ngoài. Thiết kế và các điểm khác bản Android nằm trong [docs/THIET-KE.md](docs/THIET-KE.md).
 
 ## 1. Biên dịch không cần máy Mac
 
@@ -38,6 +38,8 @@ Khi tự ký, bật **Cài đặt → Quyền riêng tư & Bảo mật → Chế
 Gỡ app là mất dữ liệu. Hãy xuất bản sao lưu trước khi gỡ.
 
 ## 3. Chuyển dữ liệu từ Android
+
+Nếu đang dùng tệp `.sotro` trên Google Drive (từ bản 1.4): iPhone → Cài đặt → Khôi phục từ Google Drive, rồi nhập mật khẩu sao lưu. Nếu không, chuyển bằng tệp JSON:
 
 1. Android: Cài đặt → Xuất bản sao lưu.
 2. Đưa tệp `.json` sang iPhone (Zalo, email, Drive) và lưu vào app Tệp.

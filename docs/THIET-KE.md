@@ -1,7 +1,7 @@
 # Sổ Trọ cho iOS – thiết kế
 
 ## Mục đích
-Bản iOS tương đương Sổ Trọ 1.3 trên Android (`vn.troviet.sotro`): sổ quản lý nhà trọ cho chủ nhà, dùng hoàn toàn ngoại tuyến, không tài khoản, không máy chủ.
+Bản iOS tương đương Sổ Trọ 1.4 trên Android (`vn.troviet.sotro`): sổ quản lý nhà trọ cho chủ nhà, dùng ngoại tuyến, không tài khoản, không máy chủ riêng.
 
 ## Bản Android làm gì
 APK là một WebView chạy HTML/JS (khoảng 1.000 dòng) cộng lớp Java mỏng cho lưu trữ, chia sẻ, thông báo.
@@ -17,7 +17,8 @@ APK là một WebView chạy HTML/JS (khoảng 1.000 dòng) cộng lớp Java m�
 | Thu tiền | Thu từng phần, điều chỉnh. |
 | QR | Chuẩn VietQR/NAPAS, chỉ tính phần còn thiếu, dưới 500 triệu, nội dung tối đa 25 ký tự không dấu. |
 | Nhắc lịch | 08:00, trước ngày ghi 2 ngày, gộp các phòng cùng ngày. Ngày ghi chung mặc định là 16. |
-| Sao lưu | Một tệp JSON, `v: 1`. |
+| Sao lưu thủ công | Một tệp JSON, `v: 1`, không mã hóa. |
+| Sao lưu Drive | 22:00 mỗi ngày, 30 phiên bản trong một tệp `.sotro` mã hóa AES-256-GCM. Ghi xong phải đọc lại đúng mới tính. Tệp bị đổi từ nơi khác thì dừng, không ghi đè. |
 
 ## Các hướng đã cân nhắc
 1. **SwiftUI gốc (đã chọn).** Đúng chuẩn iPhone, có thông báo. Phải viết lại và phải biên dịch trên macOS.
@@ -34,6 +35,9 @@ APK là một WebView chạy HTML/JS (khoảng 1.000 dòng) cộng lớp Java m�
 
 ## Khác bản Android
 - iOS không chạy mã khi đến giờ nhắc, nên app đặt sẵn lịch nhắc cho 12 tháng tới và tính lại mỗi khi dữ liệu đổi.
+- iOS tự chọn lúc chạy nền sau 22:00 và có thể bỏ qua. Vì vậy app chạy bù khi được mở.
+- Android chỉ nhận Google Drive. iOS không cho app biết nơi lưu là dịch vụ nào, nên chọn iCloud Drive cũng được.
+- Đọc lại tệp trên iOS là đọc qua ứng dụng Tệp, chưa chứng minh Drive đã tải lên xong. Màn hình Cài đặt nói rõ điều này.
 - iOS không cần quyền "báo thức chính xác", nên bỏ bước đó.
 - Lưu lỗi thì giữ dữ liệu cũ trên màn hình thay vì tải lại app.
 - Tệp dữ liệu hỏng được giữ riêng, không ghi đè.

@@ -7,6 +7,7 @@ enum Reminders {
 
     static let dueKey = "due"
     private static let prefix = "meter-"
+    private static let backupID = "drive"
     /// iOS giữ tối đa 64 thông báo chờ cho mỗi app.
     private static let limit = 60
 
@@ -74,6 +75,18 @@ enum Reminders {
         } catch {
             return false
         }
+    }
+
+    static func sendBackupFailure(_ reason: String) async {
+        let content = UNMutableNotificationContent()
+        content.title = "Sổ Trọ • Chưa xác nhận được bản sao"
+        content.body = reason
+        content.sound = .default
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: backupID, content: content, trigger: nil))
+    }
+
+    static func clearBackupFailure() {
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [backupID])
     }
 
     private static func content(for group: MeterGroup) -> UNNotificationContent {

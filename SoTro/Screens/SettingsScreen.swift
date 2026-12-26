@@ -18,6 +18,7 @@ struct SettingsScreen: View {
 
     var body: some View {
         List {
+            DriveSection()
             Section("Điện nước") { ScheduleRows() }
             Section("Hóa đơn") {
                 Button { router.sheet = .info } label: {
@@ -32,14 +33,14 @@ struct SettingsScreen: View {
                 Button("Xuất bản sao lưu", action: export)
                 Button("Khôi phục từ tệp") { importing = true }
             } header: {
-                Text("Dữ liệu trên thiết bị")
+                Text("Sao lưu thủ công")
             } footer: {
-                Text("Hãy sao lưu trước khi gỡ ứng dụng hoặc đổi máy. Tệp chứa thông tin khách thuê, không được mã hóa. Dùng được với Sổ Trọ trên Android.")
+                Text("Tệp JSON chứa thông tin khách thuê và không được mã hóa. Với tệp .sotro, hãy chọn Khôi phục từ Google Drive ở trên.")
             }
             Section {
                 LabeledContent("Phiên bản", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
             } footer: {
-                Text("Sổ Trọ dùng ngoại tuyến. Dữ liệu chỉ nằm trên máy này.")
+                Text("Dữ liệu nằm trên máy này. Chỉ bản sao lưu đã mã hóa được gửi tới nơi bạn chọn.")
             }
         }
         .navigationTitle("Cài đặt")
@@ -49,13 +50,7 @@ struct SettingsScreen: View {
             if case .failure = result { problem = "Chưa lưu được bản sao lưu. Hãy chọn nơi lưu khác." }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .plainText]) { read($0) }
-        .alert("Thay toàn bộ dữ liệu hiện có?", isPresented: Binding(get: { incoming != nil }, set: { if !$0 { incoming = nil } }),
-               presenting: incoming) { book in
-            Button("Thay dữ liệu", role: .destructive) { replace(with: book) }
-            Button("Hủy", role: .cancel) {}
-        } message: { book in
-            Text("Tệp có \(book.rooms.count) phòng, \(book.bills.count) hóa đơn và \(book.costs.count) khoản chi.")
-        }
+        .confirmsReplacement(of: $incoming) { store.replace(with: $0, router: router) }
         .alert(problem ?? "", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("Đóng", role: .cancel) {}
         }
@@ -83,15 +78,6 @@ struct SettingsScreen: View {
         }
     }
 
-    private func replace(with book: Book) {
-        // Bắt xác nhận lại tài khoản nhận tiền sau khi khôi phục.
-        let verify = book.info.qrEnabled
-        var book = book
-        book.info.qrEnabled = false
-        guard store.update({ $0 = book }) else { return }
-        router.billPath = []
-        if verify { router.sheet = .transfer }
-    }
 }
 
 struct BackupFile: FileDocument {
