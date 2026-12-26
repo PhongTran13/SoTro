@@ -87,10 +87,16 @@ jobs:
 
   ipa:
     name: Đóng gói IPA chưa ký
-    runs-on: macos-26
+    # Máy Intel có hàng chờ riêng, đỡ kẹt khi máy ARM hết chỗ.
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Chọn Xcode 26
+        run: |
+          APP=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$APP"
+          echo "::notice title=Xcode::$(xcodebuild -version | tr '\n' ' ')"
       - name: Biên dịch cho iPhone thật
         run: |
           bash .github/bao-loi.sh build.log xcodebuild build -project SoTro.xcodeproj -scheme SoTro \
