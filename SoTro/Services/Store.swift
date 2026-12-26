@@ -34,7 +34,7 @@ final class Store {
         book = sample
     }
 
-    static var defaultFile: URL {
+    nonisolated static var defaultFile: URL {
         URL.applicationSupportDirectory.appendingPathComponent("SoTro.json")
     }
 
