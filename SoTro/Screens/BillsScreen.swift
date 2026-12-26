@@ -52,79 +52,124 @@ struct BillsScreen: View {
     }
 }
 
-/// Lập hóa đơn cho một phòng.
+/// Lập hóa đơn mới cho một phòng, hoặc sửa hóa đơn đã lập.
 struct BillForm: View {
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
     @State private var roomID: Int?
-    @State private var input = BillInput(from: "", to: "", readFrom: "", readTo: "", ne: 0, nw: 0, rent: 0, fee: 0, note: "", memo: "")
+    /// Hóa đơn gốc để điền sẵn: hóa đơn đang sửa hoặc bản nháp của phòng được chọn.
+    @State private var base: Bill?
+    @State private var dates = BillDates(readFrom: "", readTo: "")
+    @State private var e: Int?
     @State private var ne: Int?
+    @State private var w: Int?
     @State private var nw: Int?
     @State private var rent: Int?
     @State private var fee: Int?
+    @State private var electric: Int?
+    @State private var water: Int?
+    @State private var note = ""
+    @State private var memo = ""
+    @State private var showsMore = false
+    private let editing: Bill?
 
-    private var room: Room? { roomID.flatMap(store.book.room) }
+    init(editing: Bill?) {
+        self.editing = editing
+    }
 
     var body: some View {
-        let rooms = store.book.readyRooms(in: store.month)
-        FormSheet(title: "Lập hóa đơn", canSave: isComplete, isDirty: isComplete, save: save) {
-            if let room {
-                Section {
-                    Picker("Phòng", selection: $roomID) {
-                        ForEach(rooms) { Text("\($0.name) • \($0.person)").tag(Int?.some($0.id)) }
-                    }
-                } header: {
-                    Text("Tháng \(store.month.title)")
-                }
-                Section {
-                    NumberRow("Điện mới", value: $ne, grouped: false)
-                    NumberRow("Nước mới", value: $nw, grouped: false)
-                } header: {
-                    Text("Chỉ số")
-                } footer: {
-                    Text("Số cũ: điện \(String(room.e)), nước \(String(room.w)).")
+        FormSheet(title: editing == nil ? "Lập hóa đơn" : "Sửa hóa đơn", canSave: result != nil, isDirty: true, save: save) {
+            if let base {
+                header(base)
+                Section("Chỉ số") {
+                    NumberRow("Điện cũ", value: $e, unit: "kWh", grouped: false)
+                    NumberRow("Điện mới", value: $ne, unit: "kWh", grouped: false)
+                    NumberRow("Nước cũ", value: $w, unit: "m³", grouped: false)
+                    NumberRow("Nước mới", value: $nw, unit: "m³", grouped: false)
+                    ReadingDayRows(dates: $dates)
                 }
                 Section {
                     NumberRow("Tiền phòng", value: $rent, unit: "₫")
-                    NumberRow("Phí dịch vụ", value: $fee, unit: "₫")
-                }
-                Section { preview(room) }
-                Section("Thời gian") {
-                    DayRow("Thuê từ ngày", day: $input.from)
-                    DayRow("Đến ngày", day: $input.to)
-                    DayRow("Ngày ghi số cũ", day: $input.readFrom)
-                    DayRow("Ngày chốt số mới", day: $input.readTo)
+                    NumberRow("Dịch vụ", value: $fee, unit: "₫")
                 }
                 Section {
-                    TextRow("Lời nhắn", text: $input.note)
-                    TextRow("Chuyển khoản", text: $input.memo, prompt: defaultMemo(room))
+                    PeriodRows(dates: $dates)
+                } header: {
+                    Text("Kỳ thuê")
                 } footer: {
-                    Text("Nội dung chuyển khoản tối đa 25 ký tự, không dấu.")
+                    Text(PeriodRows.note(dates))
+                }
+                Section("Tổng") { preview }
+                Section {
+                    DisclosureGroup("Đơn giá, lời nhắn, chuyển khoản", isExpanded: $showsMore) {
+                        NumberRow("Giá điện", value: $electric, unit: "₫/kWh")
+                        NumberRow("Giá nước", value: $water, unit: "₫/m³")
+                        TextRow("Lời nhắn", text: $note)
+                        TextRow("Nội dung", text: $memo)
+                    }
+                } footer: {
+                    if showsMore { Text("Nội dung chuyển khoản tối đa 25 ký tự, không dấu.") }
                 }
             } else {
                 ContentUnavailableView("Không có phòng để lập", systemImage: "doc.text", description: Text(
                     store.book.occupied.isEmpty
                         ? "Thêm phòng và tên khách thuê trước khi lập hóa đơn."
-                        : "Các phòng đã có hóa đơn kỳ này. Kiểm tra danh sách hoặc đổi tháng."
+                        : "Đổi tháng, hoặc mở hóa đơn đã lập để sửa."
                 ))
             }
         }
-        .onAppear { if roomID == nil { roomID = rooms.first?.id } }
-        .onChange(of: roomID, initial: true) { fill() }
+        .onAppear {
+            guard base == nil else { return }
+            if let editing {
+                fill(editing)
+            } else {
+                roomID = store.book.readyRooms(in: store.month).first?.id
+            }
+        }
+        .onChange(of: roomID) {
+            guard editing == nil, let room = roomID.flatMap(store.book.room) else { return }
+            fill(store.book.newBill(for: room, in: store.month, today: Day.today))
+            let draft = store.book.draft(for: room, in: store.month)
+            ne = Int(draft.ne)
+            nw = Int(draft.nw)
+        }
     }
 
-    private var isComplete: Bool { room != nil && ne != nil && nw != nil && rent != nil && fee != nil }
+    @ViewBuilder private func header(_ base: Bill) -> some View {
+        if let editing {
+            Section {
+                LabeledContent(editing.room.name, value: editing.room.person)
+                LabeledContent("Hóa đơn \(String(editing.number))", value: "Tháng \(Day.display(editing.m))")
+            } footer: {
+                if store.book.latestBill(of: editing.room.id)?.uid != editing.uid {
+                    Text("Đã có hóa đơn sau kỳ này. Thay đổi chỉ áp dụng cho hóa đơn đang sửa.")
+                }
+            }
+        } else {
+            Section("Tháng \(store.month.title)") {
+                Picker("Phòng", selection: $roomID) {
+                    ForEach(store.book.readyRooms(in: store.month)) {
+                        Text("\($0.name) • \($0.person)").tag(Int?.some($0.id))
+                    }
+                }
+            }
+        }
+    }
 
-    @ViewBuilder private func preview(_ room: Room) -> some View {
-        if let ne, let nw, let rent, let fee {
-            if ne < room.e || nw < room.w {
-                Label("Nhập chỉ số mới từ mức cũ trở lên.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+    @ViewBuilder private var preview: some View {
+        if let bill = result {
+            if let problem = bill.problem {
+                Label(problem.message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
             } else {
-                let cost = priced(room, rent, fee).charges(ne: ne, nw: nw)
-                LabeledContent("Điện", value: Money.cash(cost.electric))
-                LabeledContent("Nước", value: Money.cash(cost.water))
+                let cost = bill.charges
+                LabeledContent("Điện, \(cost.electricUsed) kWh", value: Money.cash(cost.electric))
+                LabeledContent("Nước, \(cost.waterUsed) m³", value: Money.cash(cost.water))
                 LabeledContent("Tổng tiền") {
-                    Text(Money.cash(cost.total)).font(.headline).foregroundStyle(.primary)
+                    Text(Money.cash(cost.total)).font(.headline).foregroundStyle(Color.primary)
+                }
+                if bill.paid > 0 {
+                    LabeledContent("Đã thu", value: Money.cash(bill.paid))
+                    LabeledContent("Còn lại", value: Money.cash(cost.total - bill.paid))
                 }
             }
         } else {
@@ -132,42 +177,76 @@ struct BillForm: View {
         }
     }
 
-    private func priced(_ room: Room, _ rent: Int, _ fee: Int) -> Room {
-        var room = room
-        room.rent = rent
-        room.fee = fee
-        return room
+    private func fill(_ bill: Bill) {
+        base = bill
+        dates = bill.dates
+        e = bill.room.e
+        ne = bill.ne
+        w = bill.room.w
+        nw = bill.nw
+        rent = bill.room.rent
+        fee = bill.room.fee
+        electric = bill.room.electric
+        water = bill.room.water
+        note = bill.note
+        memo = Payment.memo(for: bill)
     }
 
-    private func defaultMemo(_ room: Room) -> String {
-        Payment.roomMemo(name: room.name, month: store.month.key, number: store.book.seq + 1)
-    }
-
-    private func fill() {
-        guard let room else { return }
-        let draft = store.book.draft(for: room, in: store.month)
-        input = store.book.billInput(for: room, in: store.month)
-        ne = Int(draft.ne)
-        nw = Int(draft.nw)
-        rent = room.rent
-        fee = room.fee
+    /// Hóa đơn theo nội dung đang nhập, hoặc nil khi còn ô trống.
+    private var result: Bill? {
+        guard var bill = base, let e, let ne, let w, let nw, let rent, let fee, let electric, let water else { return nil }
+        bill.dates = dates
+        bill.room.e = e
+        bill.room.w = w
+        bill.room.rent = rent
+        bill.room.fee = fee
+        bill.room.electric = electric
+        bill.room.water = water
+        bill.ne = ne
+        bill.nw = nw
+        bill.note = note.trimmed
+        return bill
     }
 
     private func save() throws -> Bool {
-        guard let roomID, let ne, let nw, let rent, let fee else { return false }
-        var input = input
-        input.ne = ne
-        input.nw = nw
-        input.rent = rent
-        input.fee = fee
-        input.note = input.note.trimmed
-        input.memo = input.memo.trimmed
-        var created: Bill?
-        let month = store.month
-        let saved = try store.update {
-            created = try $0.addBill(input, roomID: roomID, in: month, today: Day.today)
+        guard var bill = result, let base else { return false }
+        if let problem = bill.problem { throw problem }
+        if memo.trimmed != Payment.memo(for: base) { try bill.setMemo(memo.trimmed) }
+        let final = bill
+        if editing != nil {
+            return try store.update { try $0.updateBill(final) }
         }
-        if saved, let created { router.show(bill: created.uid) }
+        let saved = try store.update { try $0.addBill(final) }
+        if saved { router.show(bill: final.uid) }
         return saved
+    }
+}
+
+/// Sửa riêng kỳ thuê in trên hóa đơn.
+struct PeriodForm: View {
+    @Environment(Store.self) private var store
+    @State private var dates: BillDates
+    private let bill: Bill
+
+    init(bill: Bill) {
+        self.bill = bill
+        _dates = State(initialValue: bill.dates)
+    }
+
+    var body: some View {
+        FormSheet(title: "Sửa kỳ thuê", isDirty: dates != bill.dates, save: save) {
+            Section {
+                LabeledContent("Ngày ghi điện nước mới", value: Day.display(bill.readTo))
+                PeriodRows(dates: $dates)
+            } footer: {
+                Text("Chỉ đổi kỳ thuê trên hóa đơn này. Ngày ghi điện nước và số tiền vẫn giữ nguyên.")
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func save() throws -> Bool {
+        let dates = dates
+        return try store.update { try $0.setPeriod(dates, for: bill.uid) }
     }
 }

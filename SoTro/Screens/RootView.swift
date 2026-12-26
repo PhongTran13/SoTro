@@ -31,6 +31,15 @@ struct RootView: View {
         } message: {
             Text(store.failure ?? "")
         }
+        .alert("Đã xóa hóa đơn", isPresented: Binding(get: { store.deletedBill != nil }, set: { _ in }),
+               presenting: store.deletedBill) { bill in
+            Button("Hoàn tác") {
+                if store.undoDeletion() { router.show(bill: bill.uid) }
+            }
+            Button("Xong", role: .cancel) { store.closeDeletion() }
+        } message: { bill in
+            Text("\(bill.room.name) • \(Day.display(bill.m))")
+        }
         .onChange(of: router.dueToOpen, initial: true) { _, due in open(due) }
         .onChange(of: phase, initial: true) { _, phase in
             if phase != .inactive { Task { await store.syncReminders() } }
@@ -56,7 +65,9 @@ private struct SheetContent: View {
     var body: some View {
         switch sheet {
         case .room(let id): RoomForm(room: id.flatMap(store.book.room), book: store.book)
-        case .bill: BillForm()
+        case .bill: BillForm(editing: nil)
+        case .editBill(let id): if let bill = store.book.bill(id) { BillForm(editing: bill) }
+        case .period(let id): if let bill = store.book.bill(id) { PeriodForm(bill: bill) }
         case .review: ReviewForm()
         case .cost(let id): CostForm(cost: store.book.costs.first { $0.uid == id }, month: store.month)
         case .info: InfoForm(title: store.book.title, info: store.book.info)

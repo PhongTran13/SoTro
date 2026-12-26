@@ -11,7 +11,7 @@ struct BillScreen: View {
         if let bill = store.book.bill(uid) {
             BillDetail(bill: bill, payment: Payment(bill: bill, receiver: store.book.info))
         } else {
-            ContentUnavailableView("Hóa đơn đã được hủy", systemImage: "doc.text")
+            ContentUnavailableView("Hóa đơn đã được xóa", systemImage: "doc.text")
         }
     }
 }
@@ -31,6 +31,14 @@ private struct BillDetail: View {
     var body: some View {
         List {
             Section { paper }
+            Section {
+                Button { router.sheet = .period(bill.uid) } label: {
+                    LabeledContent("Kỳ thuê", value: "\(Day.display(bill.from)) – \(Day.display(bill.to))")
+                }
+                .foregroundStyle(Color.primary)
+                .accessibilityHint("Sửa kỳ thuê")
+                Button("Sửa hóa đơn") { router.sheet = .editBill(bill.uid) }
+            }
             Section {
                 LabeledContent("Đã thu") { Text(Money.cash(bill.paid)).monospacedDigit() }
                 LabeledContent("Còn lại") {
@@ -52,9 +60,7 @@ private struct BillDetail: View {
                 }
                 ShareLink(item: text) { Label("Gửi dạng chữ", systemImage: "text.bubble") }
             }
-            if store.book.canCancel(bill) {
-                Section { cancellation }
-            }
+            Section { deletion }
         }
         .navigationTitle(bill.room.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -107,17 +113,26 @@ private struct BillDetail: View {
         }
     }
 
-    private var cancellation: some View {
-        Button("Hủy hóa đơn", role: .destructive) { confirming = true }
-            .confirmationDialog("Hủy hóa đơn này? Chỉ số cũ của phòng được hoàn lại nếu chưa thay đổi.",
-                                isPresented: $confirming, titleVisibility: .visible) {
-                Button("Hủy hóa đơn", role: .destructive) {
+    private var deletion: some View {
+        Button("Xóa hóa đơn", role: .destructive) { confirming = true }
+            .confirmationDialog("Xóa hóa đơn \(String(bill.number))?", isPresented: $confirming, titleVisibility: .visible) {
+                Button("Xóa hóa đơn", role: .destructive) {
                     let uid = bill.uid
                     dismiss()
-                    store.update { $0.cancelBill(uid) }
+                    store.deleteBill(uid)
                 }
                 Button("Giữ lại", role: .cancel) {}
+            } message: {
+                Text(deletionNotice)
             }
+    }
+
+    private var deletionNotice: String {
+        let paid = bill.paid > 0 ? "Khoản đã thu \(Money.cash(bill.paid)) cũng bị xóa khỏi báo cáo. " : ""
+        let meters = store.book.linkedRoom(of: bill) != nil
+            ? "Phòng trở về chỉ số điện \(bill.room.e) và nước \(bill.room.w)."
+            : "Chỉ số hiện tại của phòng vẫn giữ nguyên."
+        return paid + meters
     }
 
     private func draw() {

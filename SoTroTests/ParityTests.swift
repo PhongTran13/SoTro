@@ -1,12 +1,12 @@
 import XCTest
 @testable import SoTro
 
-/// So với kết quả chạy chính mã JavaScript trong SoTro-1.2.apk (android-1.2.json).
+/// So với kết quả chạy chính mã JavaScript trong SoTro-1.3.apk (android-1.3.json).
 final class ParityTests: XCTestCase {
     private var golden: [String: Any] = [:]
 
     override func setUpWithError() throws {
-        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "android-1.2", withExtension: "json"))
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "android-1.3", withExtension: "json"))
         golden = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     }
 
@@ -21,7 +21,7 @@ final class ParityTests: XCTestCase {
         var book = try androidBook()
         for bill in book.bills {
             book.setPaid(0, for: bill.uid)
-            book.cancelBill(bill.uid)
+            book.removeBill(bill.uid)
         }
         book.seq = Book.firstNumber
         book.drafts = [:]
@@ -65,12 +65,12 @@ final class ParityTests: XCTestCase {
         var book = try bookBeforeBills()
         let month = try XCTUnwrap(Month("2026-12"))
         for (id, ne, nw) in [(1, 196, 27), (2, 150, 25)] {
-            var input = book.billInput(for: try XCTUnwrap(book.room(id)), in: month)
-            input.ne = ne
-            input.nw = nw
-            input.readFrom = "2026-11-30"
-            input.readTo = "2026-12-31"
-            try book.addBill(input, roomID: id, in: month, today: "2026-12-26")
+            var bill = book.newBill(for: try XCTUnwrap(book.room(id)), in: month, today: "2026-12-26")
+            bill.ne = ne
+            bill.nw = nw
+            bill.dates = dates("2026-11-30", "2026-12-31", "2026-12-01", "2026-12-31")
+            bill.manualPeriod = false
+            try book.addBill(bill)
         }
         let second = try XCTUnwrap(book.bills.first)
         book.setPaid(1_000_000, for: second.uid)
@@ -89,6 +89,64 @@ final class ParityTests: XCTestCase {
             mine.uid = theirs.uid
             XCTAssertEqual(mine, theirs)
         }
+    }
+
+    private func dates(_ readFrom: String, _ readTo: String, _ from: String, _ to: String) -> BillDates {
+        var dates = BillDates(readFrom: readFrom, readTo: readTo)
+        dates.setFrom(from)
+        dates.setTo(to)
+        return dates
+    }
+
+    func testRentPeriod() throws {
+        for row in try rows("rentEnd") {
+            XCTAssertEqual(Day.rentEnd(from: try XCTUnwrap(row[0] as? String)), row[1] as? String)
+        }
+    }
+
+    func testReadingDays() throws {
+        let book = try androidBook()
+        for row in try rows("actual") {
+            let month = try XCTUnwrap(Month(try XCTUnwrap(row[0] as? String)))
+            let days = book.rooms.prefix(4).map { book.actualReadingDay($0, in: month, today: "2026-12-26") }
+            XCTAssertEqual(days, row.dropFirst().compactMap { $0 as? String })
+        }
+    }
+
+    func testEditingAndDeletingBills() throws {
+        var book = try androidBook()
+        book.drafts["2027-01_1"] = Draft(ne: "260", nw: "", taken: "2027-01-16", person: "An", e: 196, w: 27)
+        var bill = try XCTUnwrap(book.latestBill(of: 1))
+        bill.ne = 200
+        bill.nw = 28
+        bill.room.rent = 2_600_000
+        bill.room.electric = 4_000
+        bill.dates = BillDates(readFrom: bill.readFrom, readTo: "2026-12-28")
+        XCTAssertNil(bill.problem)
+        try book.updateBill(bill)
+        try checkState(book, "edited")
+        let saved = try XCTUnwrap(book.bill(bill.uid))
+        XCTAssertEqual(saved.text(title: book.title, payment: Payment(bill: saved, receiver: book.info)), golden["editedText"] as? String)
+
+        book.removeBill(try XCTUnwrap(book.latestBill(of: 2)).uid)
+        try checkState(book, "removed")
+    }
+
+    private func checkState(_ book: Book, _ key: String) throws {
+        let android = try Backup.read(Data(XCTUnwrap(golden[key] as? String).utf8))
+        XCTAssertEqual(book.rooms, android.rooms, key)
+        XCTAssertEqual(book.drafts, android.drafts, key)
+        XCTAssertEqual(book.bills.map(\.total), android.bills.map(\.total), key)
+        XCTAssertEqual(book.bills.map(\.dates), android.bills.map(\.dates), key)
+    }
+
+    func testDefaultReadingDay() throws {
+        var book = try androidBook()
+        book.bills = []
+        book.drafts = [:]
+        book.meterDay = Book().meterDay
+        let row = try XCTUnwrap(golden["defaultDay"] as? [Any])
+        XCTAssertEqual(book.nextGroup(from: "2027-01-06")?.due, row[1] as? String)
     }
 
     func testReadyRooms() throws {

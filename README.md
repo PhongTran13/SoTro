@@ -1,6 +1,6 @@
 # Sổ Trọ cho iPhone
 
-Bản iOS của Sổ Trọ 1.2, viết bằng SwiftUI. Chạy trên iOS 17 trở lên, dùng ngoại tuyến, không có thư viện ngoài. Thiết kế và các điểm khác bản Android nằm trong [docs/THIET-KE.md](docs/THIET-KE.md).
+Bản iOS của Sổ Trọ 1.3, viết bằng SwiftUI. Chạy trên iOS 17 trở lên, dùng ngoại tuyến, không có thư viện ngoài. Thiết kế và các điểm khác bản Android nằm trong [docs/THIET-KE.md](docs/THIET-KE.md).
 
 ## 1. Biên dịch không cần máy Mac
 

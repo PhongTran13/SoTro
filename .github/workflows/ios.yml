@@ -68,7 +68,7 @@ jobs:
             shot "$look-bill" -bill
           done
           xcrun simctl ui "$DEVICE" appearance light
-          for sheet in room bill review schedule transfer info; do shot "mau-$sheet" -sheet $sheet; done
+          for sheet in room bill edit period review schedule transfer info; do shot "mau-$sheet" -sheet $sheet; done
           xcrun simctl ui "$DEVICE" content_size accessibility-extra-large
           for tab in overview rooms meters bills cash; do shot "chu-lon-$tab" -tab $tab; check "chu-lon-$tab"; done
           shot chu-lon-mau-room -sheet room
@@ -90,8 +90,8 @@ jobs:
             -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/SoTro.app Payload/
-          zip -qry SoTro-1.2-unsigned.ipa Payload
+          zip -qry SoTro-1.3-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: SoTro-ipa
-          path: SoTro-1.2-unsigned.ipa
+          path: SoTro-1.3-unsigned.ipa

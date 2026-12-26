@@ -89,6 +89,12 @@ enum Day {
         return iso(moved)
     }
 
+    /// Ngày cuối của một tháng thuê, tính cả ngày bắt đầu: 16/12 → 15/01, 31/01 → 28/02.
+    static func rentEnd(from start: String) -> String {
+        guard isValid(start), let month = Month(start), let day = Int(start.suffix(2)) else { return "" }
+        return day == 1 ? month.day(31) : month.adding(1).day(day - 1)
+    }
+
     /// "2026-12-31" → "31/12/2026"
     static func display(_ text: String) -> String {
         text.split(separator: "-").reversed().joined(separator: "/")

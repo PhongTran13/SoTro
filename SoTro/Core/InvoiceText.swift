@@ -8,6 +8,8 @@ extension Bill {
             "\(title) • \(room.name)",
             "Hóa đơn tháng \(Day.display(m))",
             room.person,
+            "Từ ngày \(Day.display(from)) đến ngày \(Day.display(to))",
+            "Điện nước: \(Day.display(readFrom)) – \(Day.display(readTo))",
             "",
             "Tiền phòng: \(Money.cash(room.rent))",
             "Điện (\(room.e) → \(ne)): \(cost.electricUsed) × \(Money.cash(room.electric)) = \(Money.cash(cost.electric))",

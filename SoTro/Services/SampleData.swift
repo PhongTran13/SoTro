@@ -23,11 +23,10 @@ enum SampleData {
         }
         for id in [1, 2] {
             guard let room = book.room(id) else { continue }
-            var input = book.billInput(for: room, in: month)
-            input.ne = room.e + 96 + id * 7
-            input.nw = room.w + 6 + id
-            input.readTo = max(input.readTo, input.readFrom)
-            _ = try? book.addBill(input, roomID: id, in: month, today: today)
+            var bill = book.newBill(for: room, in: month, today: today)
+            bill.ne = room.e + 96 + id * 7
+            bill.nw = room.w + 6 + id
+            try? book.addBill(bill)
         }
         if let first = book.bills.last { book.setPaid(first.total, for: first.uid) }
         if let room = book.room(3) {

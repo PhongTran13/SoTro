@@ -11,6 +11,10 @@ final class Store {
     /// Thông báo lỗi lưu hoặc đọc tệp, hiện ở màn hình gốc.
     var failure: String?
 
+    /// Hóa đơn vừa xóa, giữ đến khi người dùng đóng thông báo hoàn tác.
+    private(set) var deletedBill: Bill?
+    @ObservationIgnored private var beforeDeletion: Book?
+
     @ObservationIgnored private let file: URL?
     @ObservationIgnored private var reminderTask: Task<Void, Never>?
 
@@ -52,6 +56,26 @@ final class Store {
         book = next
         scheduleReminders()
         return true
+    }
+
+    func deleteBill(_ uid: UUID) {
+        guard let bill = book.bill(uid) else { return }
+        let before = book
+        guard update({ $0.removeBill(uid) }) else { return }
+        beforeDeletion = before
+        deletedBill = bill
+    }
+
+    func closeDeletion() {
+        beforeDeletion = nil
+        deletedBill = nil
+    }
+
+    @discardableResult
+    func undoDeletion() -> Bool {
+        guard let before = beforeDeletion else { return false }
+        closeDeletion()
+        return update { $0 = before }
     }
 
     func syncReminders() async {

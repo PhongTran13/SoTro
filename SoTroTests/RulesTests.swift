@@ -8,37 +8,77 @@ final class RulesTests: XCTestCase {
 
     private func makeBook() -> Book {
         var book = Book()
+        book.meterDay = 31
         book.rooms = [Room(id: 7, name: "Phòng 7", person: "An", rent: 2_000_000, electric: 3_500, water: 15_000, e: 100, w: 20)]
         return book
     }
 
-    private func input(_ book: Book, ne: Int, nw: Int) -> BillInput {
-        var input = book.billInput(for: book.rooms[0], in: month)
-        input.ne = ne
-        input.nw = nw
-        return input
+    private func bill(_ book: Book, ne: Int, nw: Int) -> Bill {
+        var bill = book.newBill(for: book.rooms[0], in: month, today: today)
+        bill.ne = ne
+        bill.nw = nw
+        return bill
     }
 
-    func testBillMovesMetersAndCancelRestoresThem() throws {
+    func testBillMovesMetersAndDeletingRestoresThem() throws {
         var book = makeBook()
-        let bill = try book.addBill(input(book, ne: 150, nw: 25), roomID: 7, in: month, today: today)
-        XCTAssertEqual(bill.total, 2_000_000 + 50 * 3_500 + 5 * 15_000)
+        try book.addBill(bill(book, ne: 150, nw: 25))
+        let saved = book.bills[0]
+        XCTAssertEqual(saved.total, 2_000_000 + 50 * 3_500 + 5 * 15_000)
+        XCTAssertEqual([saved.readTo, saved.from, saved.to], ["2026-12-26", "2026-12-26", "2027-01-25"])
         XCTAssertEqual([book.rooms[0].e, book.rooms[0].w], [150, 25])
-        XCTAssertThrowsError(try book.addBill(input(book, ne: 160, nw: 26), roomID: 7, in: month, today: today))
-
-        book.setPaid(1, for: bill.uid)
-        XCTAssertFalse(book.canCancel(book.bills[0]))
-        book.setPaid(0, for: bill.uid)
-        book.cancelBill(bill.uid)
+        XCTAssertThrowsError(try book.addBill(bill(book, ne: 160, nw: 26)))
+        book.removeBill(saved.uid)
         XCTAssertTrue(book.bills.isEmpty)
         XCTAssertEqual([book.rooms[0].e, book.rooms[0].w], [100, 20])
     }
 
-    func testRejectsLowerReadingWithoutChangingAnything() {
+    func testDeletingKeepsMetersChangedLater() throws {
+        var book = makeBook()
+        try book.addBill(bill(book, ne: 150, nw: 25))
+        book.rooms[0].e = 155
+        book.removeBill(book.bills[0].uid)
+        XCTAssertEqual(book.rooms[0].e, 155)
+    }
+
+    func testRejectsBadBillsWithoutChangingAnything() throws {
         var book = makeBook()
         let before = book
-        XCTAssertThrowsError(try book.addBill(input(book, ne: 99, nw: 25), roomID: 7, in: month, today: today))
+        XCTAssertThrowsError(try book.addBill(bill(book, ne: 99, nw: 25)))
         XCTAssertEqual(book, before)
+
+        try book.addBill(bill(book, ne: 150, nw: 25))
+        book.setPaid(book.bills[0].total, for: book.bills[0].uid)
+        var cheaper = book.bills[0]
+        cheaper.room.rent = 1
+        let paid = book
+        XCTAssertThrowsError(try book.updateBill(cheaper))
+        XCTAssertEqual(book, paid)
+    }
+
+    func testPeriodFollowsReadingDayUntilChosen() {
+        var dates = BillDates(readFrom: "2026-11-16", readTo: "2026-12-16")
+        dates.setReadTo("2026-12-20")
+        XCTAssertEqual([dates.from, dates.to], ["2026-12-20", "2027-01-19"])
+        dates.setFrom("2026-12-01")
+        dates.setReadTo("2026-12-22")
+        XCTAssertEqual([dates.from, dates.to], ["2026-12-01", "2026-12-31"])
+        XCTAssertTrue(dates.isManual)
+        dates.followReadDay()
+        XCTAssertEqual([dates.from, dates.to], ["2026-12-22", "2027-01-21"])
+    }
+
+    @MainActor
+    func testUndoDeletion() throws {
+        let store = Store(sample: makeBook())
+        let new = bill(store.book, ne: 150, nw: 25)
+        try store.update { try $0.addBill(new) }
+        let before = store.book
+        store.deleteBill(new.uid)
+        XCTAssertTrue(store.book.bills.isEmpty)
+        XCTAssertTrue(store.undoDeletion())
+        XCTAssertEqual(store.book, before)
+        XCTAssertNil(store.deletedBill)
     }
 
     func testDraftExpiresWhenTenantChanges() {
@@ -86,7 +126,7 @@ final class RulesTests: XCTestCase {
     func testRestoreRejectsBrokenFiles() throws {
         XCTAssertThrowsError(try Backup.read(Data("{}".utf8)))
         var book = makeBook()
-        try book.addBill(input(book, ne: 150, nw: 25), roomID: 7, in: month, today: today)
+        try book.addBill(bill(book, ne: 150, nw: 25))
         XCTAssertNoThrow(try Backup.read(Backup.encode(book)))
         book.bills[0].total += 1
         XCTAssertThrowsError(try Backup.read(Backup.encode(book)))
@@ -107,9 +147,10 @@ final class RulesTests: XCTestCase {
         book.info.account = "0123456789"
         book.info.holder = "NGUYEN VAN A"
         book.info.qrEnabled = true
-        let bill = try book.addBill(input(book, ne: 150, nw: 25), roomID: 7, in: month, today: today)
-        let payment = try XCTUnwrap(Payment(bill: bill, receiver: book.info))
-        let image = InvoiceImage.render(bill, payment: payment, receiver: book.info)
+        try book.addBill(bill(book, ne: 150, nw: 25))
+        let saved = book.bills[0]
+        let payment = try XCTUnwrap(Payment(bill: saved, receiver: book.info))
+        let image = InvoiceImage.render(saved, payment: payment, receiver: book.info)
         XCTAssertEqual(image.size.width, 1140)
         let detector = try XCTUnwrap(CIDetector(ofType: CIDetectorTypeQRCode, context: nil,
                                                 options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]))

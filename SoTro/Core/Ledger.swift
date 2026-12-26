@@ -21,20 +21,6 @@ struct MeterGroup: Equatable {
     var roomNames: String { rooms.map(\.name).joined(separator: ", ") }
 }
 
-struct BillInput {
-    var from: String
-    var to: String
-    var readFrom: String
-    var readTo: String
-    var ne: Int
-    var nw: Int
-    var rent: Int
-    var fee: Int
-    var note: String
-    /// Để trống thì dùng nội dung mặc định theo tên phòng và kỳ.
-    var memo: String
-}
-
 // MARK: - Tra cứu
 
 extension Book {
@@ -47,7 +33,7 @@ extension Book {
     func latestBill(of roomID: Int) -> Bill? { bills.first { $0.room.id == roomID } }
 
     func meterDay(of room: Room) -> Int {
-        room.meterDay > 0 ? room.meterDay : meterDay > 0 ? meterDay : 31
+        room.meterDay > 0 ? room.meterDay : meterDay > 0 ? meterDay : Book.defaultMeterDay
     }
 
     func readingDay(_ room: Room, in month: Month) -> String {
@@ -83,10 +69,17 @@ extension Book {
         return draft
     }
 
+    /// Ngày ghi mới: ngày đã chọn, nếu chưa có thì hôm nay (khi đang trong kỳ) hoặc ngày theo lịch.
+    func actualReadingDay(_ room: Room, in month: Month, today: String) -> String {
+        let taken = draft(for: room, in: month).taken
+        if !taken.isEmpty { return taken }
+        return Month(today) == month ? today : readingDay(room, in: month)
+    }
+
     mutating func record(_ room: Room, in month: Month, today: String, _ change: (inout Draft) -> Void) {
         var draft = self.draft(for: room, in: month)
+        draft.taken = actualReadingDay(room, in: month, today: today)
         change(&draft)
-        draft.taken = today
         drafts[Book.draftKey(room.id, month)] = draft
     }
 
@@ -206,80 +199,121 @@ extension Book {
 
 // MARK: - Hóa đơn
 
-extension Book {
-    /// Giá trị điền sẵn cho hóa đơn của một phòng.
-    func billInput(for room: Room, in month: Month) -> BillInput {
-        let draft = self.draft(for: room, in: month)
-        let lastRead = latestBill(of: room.id)?.readTo ?? ""
-        return BillInput(
-            from: month.day(1),
-            to: month.day(31),
-            readFrom: lastRead.isEmpty ? readingDay(room, in: month.adding(-1)) : lastRead,
-            readTo: draft.taken.isEmpty ? readingDay(room, in: month) : draft.taken,
-            ne: Book.meterNumber(draft.ne) ?? room.e,
-            nw: Book.meterNumber(draft.nw) ?? room.w,
-            rent: room.rent,
-            fee: room.fee,
-            note: info.note,
-            memo: ""
-        )
+extension Bill {
+    /// Lý do chưa lưu được hóa đơn, hoặc nil nếu hợp lệ.
+    var problem: InputError? {
+        guard Day.isValid(readFrom), Day.isValid(readTo), readFrom <= readTo else {
+            return InputError("Ngày ghi mới phải từ ngày ghi cũ trở đi.")
+        }
+        guard Day.isValid(from), Day.isValid(to), from <= to else {
+            return InputError("Ngày kết thúc kỳ thuê phải bằng hoặc sau ngày bắt đầu.")
+        }
+        guard ne >= room.e, nw >= room.w else {
+            return InputError("Chỉ số mới không được nhỏ hơn chỉ số cũ.")
+        }
+        let total = charges.total
+        guard (1...Money.safeLimit).contains(total) else {
+            return InputError("Tổng tiền phải lớn hơn 0 và nằm trong giới hạn.")
+        }
+        guard total >= paid else {
+            return InputError("Tổng mới thấp hơn số tiền đã thu. Hãy kiểm tra khoản thanh toán trước khi sửa.")
+        }
+        return nil
     }
 
-    /// Kiểm tra, tạo hóa đơn và chuyển chỉ số mới thành chỉ số cũ của phòng.
-    @discardableResult
-    mutating func addBill(_ input: BillInput, roomID: Int, in month: Month, today: String) throws -> Bill {
-        guard let index = rooms.firstIndex(where: { $0.id == roomID }),
-              readyRooms(in: month).contains(where: { $0.id == roomID }) else {
-            throw InputError("Phòng đã có hóa đơn kỳ này.")
-        }
-        guard input.from <= input.to, input.readFrom <= input.readTo else {
-            throw InputError("Ngày kết thúc không được trước ngày bắt đầu.")
-        }
-        let number = seq + 1
-        let memo = Payment.cleanMemo(input.memo)
-        if !input.memo.isEmpty, !(1...Payment.memoLimit).contains(memo.count) {
+    /// Đổi nội dung chuyển khoản; để trống thì quay về mẫu theo tên phòng và kỳ.
+    mutating func setMemo(_ text: String) throws {
+        let clean = Payment.cleanMemo(text)
+        if !text.isEmpty, !(1...Payment.memoLimit).contains(clean.count) {
             throw InputError("Nội dung chuyển khoản cần từ 1 đến 25 ký tự sau khi bỏ dấu.")
         }
-        guard input.ne >= rooms[index].e, input.nw >= rooms[index].w else {
-            throw InputError("Chỉ số mới phải lớn hơn hoặc bằng chỉ số cũ.")
-        }
-        var room = rooms[index]
-        room.rent = input.rent
-        room.fee = input.fee
-        let total = room.charges(ne: input.ne, nw: input.nw).total
-        guard (1...Money.safeLimit).contains(total) else {
-            throw InputError("Kiểm tra lại tổng tiền.")
-        }
+        memo = clean.isEmpty ? Payment.roomMemo(name: room.name, month: m, number: number) : clean
+        customMemo = true
+    }
+}
+
+extension Book {
+    /// Hóa đơn điền sẵn từ phòng và số nháp, chưa lưu.
+    func newBill(for room: Room, in month: Month, today: String) -> Bill {
+        let draft = self.draft(for: room, in: month)
+        let lastRead = latestBill(of: room.id)?.readTo ?? ""
         var billInfo = info
         billInfo.title = title
-        let bill = Bill(
-            room: room, m: month.key, ne: input.ne, nw: input.nw, total: total,
-            from: input.from, to: input.to, readFrom: input.readFrom, readTo: input.readTo,
-            created: today, number: number, note: input.note,
-            memo: memo.isEmpty ? Payment.roomMemo(name: room.name, month: month.key, number: number) : memo,
-            customMemo: !memo.isEmpty, info: billInfo
+        var bill = Bill(
+            room: room, m: month.key,
+            ne: Book.meterNumber(draft.ne) ?? room.e, nw: Book.meterNumber(draft.nw) ?? room.w, total: 0,
+            created: today, number: seq + 1, note: info.note,
+            memo: Payment.roomMemo(name: room.name, month: month.key, number: seq + 1), info: billInfo
         )
-        seq = number
-        rooms[index].e = input.ne
-        rooms[index].w = input.nw
-        bills.insert(bill, at: 0)
-        drafts[Book.draftKey(roomID, month)] = nil
+        bill.dates = BillDates(
+            readFrom: lastRead.isEmpty ? readingDay(room, in: month.adding(-1)) : lastRead,
+            readTo: actualReadingDay(room, in: month, today: today)
+        )
         return bill
     }
 
-    /// Chỉ hủy được hóa đơn mới nhất của phòng và chưa thu tiền.
-    func canCancel(_ bill: Bill) -> Bool {
-        bill.paid == 0 && latestBill(of: bill.room.id)?.uid == bill.uid
+    /// Lưu hóa đơn mới và chuyển chỉ số mới thành chỉ số cũ của phòng.
+    mutating func addBill(_ new: Bill) throws {
+        guard let month = Month(new.m), let index = rooms.firstIndex(where: { $0.id == new.room.id }),
+              readyRooms(in: month).contains(where: { $0.id == new.room.id }) else {
+            throw InputError("Phòng đã có hóa đơn kỳ này.")
+        }
+        if let problem = new.problem { throw problem }
+        var bill = new
+        bill.total = bill.charges.total
+        seq = bill.number
+        rooms[index].e = bill.ne
+        rooms[index].w = bill.nw
+        bills.insert(bill, at: 0)
+        drafts[Book.draftKey(bill.room.id, month)] = nil
     }
 
-    mutating func cancelBill(_ uid: UUID) {
-        guard let bill = self.bill(uid), canCancel(bill) else { return }
-        if let index = rooms.firstIndex(where: { $0.id == bill.room.id }),
-           rooms[index].e == bill.ne, rooms[index].w == bill.nw {
-            rooms[index].e = bill.room.e
-            rooms[index].w = bill.room.w
+    /// Lưu hóa đơn đã sửa; chỉ số của phòng đi theo nếu đây là hóa đơn mới nhất.
+    mutating func updateBill(_ edited: Bill) throws {
+        guard let index = bills.firstIndex(where: { $0.uid == edited.uid }) else {
+            throw InputError("Vui lòng mở lại hóa đơn.")
         }
+        if let problem = edited.problem { throw problem }
+        moveMeters(of: bills[index], e: edited.ne, w: edited.nw)
+        bills[index] = edited
+        bills[index].total = edited.charges.total
+    }
+
+    /// Chỉ đổi kỳ thuê in trên hóa đơn, không động tới chỉ số và số tiền.
+    mutating func setPeriod(_ dates: BillDates, for uid: UUID) throws {
+        guard Day.isValid(dates.from), Day.isValid(dates.to), dates.from <= dates.to else {
+            throw InputError("Đến ngày phải bằng hoặc sau Từ ngày.")
+        }
+        guard let index = bills.firstIndex(where: { $0.uid == uid }) else { return }
+        bills[index].from = dates.from
+        bills[index].to = dates.to
+        bills[index].manualPeriod = dates.isManual
+    }
+
+    /// Phòng còn đang dùng đúng chỉ số mà hóa đơn này đã chốt.
+    func linkedRoom(of bill: Bill) -> Room? {
+        guard latestBill(of: bill.room.id)?.uid == bill.uid else { return nil }
+        return rooms.first {
+            $0.id == bill.room.id && $0.person == bill.room.person && $0.e == bill.ne && $0.w == bill.nw
+        }
+    }
+
+    mutating func removeBill(_ uid: UUID) {
+        guard let bill = self.bill(uid) else { return }
+        moveMeters(of: bill, e: bill.room.e, w: bill.room.w)
         bills.removeAll { $0.uid == uid }
+    }
+
+    /// Đổi chỉ số cũ của phòng, kèm các số nháp của kỳ sau để không bị mất.
+    private mutating func moveMeters(of bill: Bill, e: Int, w: Int) {
+        guard let room = linkedRoom(of: bill), let index = rooms.firstIndex(where: { $0.id == room.id }) else { return }
+        for (key, draft) in drafts where key.hasSuffix("_\(room.id)") && String(key.prefix(7)) > bill.m
+            && draft.person == bill.room.person && draft.e == bill.ne && draft.w == bill.nw {
+            drafts[key]?.e = e
+            drafts[key]?.w = w
+        }
+        rooms[index].e = e
+        rooms[index].w = w
     }
 
     mutating func setPaid(_ amount: Int, for uid: UUID) {

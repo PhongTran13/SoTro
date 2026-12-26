@@ -121,16 +121,29 @@ struct Bill: Identifiable, Equatable {
     var note = ""
     var memo = ""
     var customMemo = false
+    /// Kỳ thuê do người dùng tự chọn, không theo ngày ghi mới.
+    var manualPeriod = false
     var info = Info()
 
     var id: UUID { uid }
     var due: Int { total - paid }
+
+    var dates: BillDates {
+        get { BillDates(self) }
+        set {
+            readFrom = newValue.readFrom
+            readTo = newValue.readTo
+            from = newValue.from
+            to = newValue.to
+            manualPeriod = newValue.isManual
+        }
+    }
     var charges: Charges { room.charges(ne: ne, nw: nw) }
 }
 
 extension Bill: Codable {
     enum CodingKeys: String, CodingKey {
-        case m, ne, nw, total, paid, from, to, readFrom, readTo, created, number, note, memo, customMemo, info
+        case m, ne, nw, total, paid, from, to, readFrom, readTo, created, number, note, memo, customMemo, manualPeriod, info
     }
 
     init(from decoder: Decoder) throws {
@@ -151,6 +164,7 @@ extension Bill: Codable {
         note = try text(.note)
         memo = try text(.memo)
         customMemo = try box.decodeIfPresent(Bool.self, forKey: .customMemo) ?? false
+        manualPeriod = try box.decodeIfPresent(Bool.self, forKey: .manualPeriod) ?? false
         info = try box.decodeIfPresent(Info.self, forKey: .info) ?? Info()
     }
 
@@ -171,7 +185,56 @@ extension Bill: Codable {
         try box.encode(note, forKey: .note)
         try box.encode(memo, forKey: .memo)
         try box.encode(customMemo, forKey: .customMemo)
+        try box.encode(manualPeriod, forKey: .manualPeriod)
         try box.encode(info, forKey: .info)
+    }
+}
+
+/// Ngày ghi chỉ số và kỳ thuê. Tiền phòng thu đầu kỳ: mặc định một tháng tính từ ngày ghi mới.
+struct BillDates: Equatable {
+    var readFrom: String
+    private(set) var readTo: String
+    private(set) var from: String
+    private(set) var to: String
+    private(set) var isManual: Bool
+
+    init(readFrom: String, readTo: String) {
+        self.readFrom = readFrom
+        self.readTo = readTo
+        from = readTo
+        to = Day.rentEnd(from: readTo)
+        isManual = false
+    }
+
+    init(_ bill: Bill) {
+        self.init(readFrom: bill.readFrom, readTo: bill.readTo)
+        let start = bill.from.isEmpty ? from : bill.from
+        let end = bill.to.isEmpty ? to : bill.to
+        isManual = bill.manualPeriod || start != from || end != to
+        from = start
+        to = end
+    }
+
+    mutating func setReadTo(_ day: String) {
+        readTo = day
+        if !isManual { followReadDay() }
+    }
+
+    mutating func setFrom(_ day: String) {
+        from = day
+        to = Day.rentEnd(from: day)
+        isManual = true
+    }
+
+    mutating func setTo(_ day: String) {
+        to = day
+        isManual = true
+    }
+
+    mutating func followReadDay() {
+        from = readTo
+        to = Day.rentEnd(from: readTo)
+        isManual = false
     }
 }
 
@@ -211,6 +274,7 @@ extension Draft {
 /// Toàn bộ dữ liệu của app.
 struct Book: Codable, Equatable {
     static let firstNumber = 100_000
+    static let defaultMeterDay = 16
 
     var v = 1
     var title = "Nhà trọ của tôi"
@@ -223,7 +287,7 @@ struct Book: Codable, Equatable {
     var drafts: [String: Draft] = [:]
     /// Số hóa đơn gần nhất.
     var seq = Book.firstNumber
-    var meterDay = 31
+    var meterDay = Book.defaultMeterDay
     var reminders = true
 }
 
@@ -240,7 +304,7 @@ extension Book {
         let savedSeq = try box.decodeIfPresent(Int.self, forKey: .seq) ?? 0
         seq = savedSeq == 0 ? Book.firstNumber : savedSeq
         let savedDay = try box.decodeIfPresent(Int.self, forKey: .meterDay) ?? 0
-        meterDay = savedDay == 0 ? 31 : savedDay
+        meterDay = savedDay == 0 ? Book.defaultMeterDay : savedDay
         reminders = try box.decodeIfPresent(Bool.self, forKey: .reminders) ?? true
     }
 }

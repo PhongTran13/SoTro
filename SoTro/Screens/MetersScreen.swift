@@ -91,7 +91,7 @@ struct MetersScreen: View {
                 Label("Đủ số", systemImage: "checkmark.circle.fill").labelStyle(.compact)
                     .font(.subheadline).foregroundStyle(Color.accentColor)
             } else {
-                Label("Ghi \(Day.short(store.book.readingDay(room, in: month)))", systemImage: "calendar").labelStyle(.compact)
+                Label("Lịch \(Day.short(store.book.readingDay(room, in: month)))", systemImage: "calendar").labelStyle(.compact)
                     .font(.subheadline).foregroundStyle(Color.owing)
             }
         }
@@ -103,6 +103,12 @@ struct MetersScreen: View {
             input(room, .electric, month)
             input(room, .water, month)
         }
+        DayRow("Ngày ghi mới", day: Binding(
+            get: { store.book.actualReadingDay(room, in: month, today: Day.today) },
+            set: { day in store.update { $0.record(room, in: month, today: Day.today) { $0.taken = day } } }
+        ))
+        .font(.subheadline)
+        .accessibilityLabel("Ngày ghi mới \(room.name)")
         switch reading {
         case .missing:
             Text("\(Money.cash(room.electric))/kWh · \(Money.cash(room.water))/m³")
@@ -176,57 +182,51 @@ struct MetersScreen: View {
 /// Kiểm tra lần cuối rồi lập hóa đơn cho nhiều phòng một lượt.
 struct ReviewForm: View {
     private struct Item: Identifiable {
-        let room: Room
-        let total: Int
-        var input: BillInput
+        var bill: Bill
         var isChosen = true
-        var id: Int { room.id }
+        var id: UUID { bill.uid }
     }
 
     @Environment(Store.self) private var store
     @Environment(Router.self) private var router
     @State private var items: [Item] = []
     @State private var skipped = 0
-    @State private var from = ""
-    @State private var to = ""
 
-    private var chosen: [Item] { items.filter(\.isChosen) }
+    private var chosen: [Bill] { items.filter(\.isChosen).map(\.bill) }
 
     var body: some View {
         FormSheet(title: "Kiểm tra hóa đơn", action: "Lập hóa đơn", canSave: !chosen.isEmpty, save: save) {
-            Section {
-                ForEach($items) { $item in
+            ForEach($items) { $item in
+                Section {
                     Toggle(isOn: $item.isChosen) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(item.room.name)
-                            Text(Money.cash(item.total)).font(.subheadline).foregroundStyle(Color.secondary).monospacedDigit()
+                            Text(item.bill.room.name)
+                            Text(Money.cash(item.bill.charges.total)).monospacedDigit()
+                            Text(summary(item.bill)).font(.subheadline).foregroundStyle(Color.secondary)
+                        }
+                    }
+                    if item.isChosen {
+                        DisclosureGroup("Sửa ngày ghi và kỳ thuê") {
+                            ReadingDayRows(dates: $item.bill.dates)
+                            PeriodRows(dates: $item.bill.dates)
                         }
                     }
                 }
-            } header: {
-                Text("Chọn phòng")
-            } footer: {
-                Text("Gồm tiền phòng, điện, nước và dịch vụ." + (skipped > 0 ? " Bỏ qua \(skipped) phòng thiếu hoặc sai số." : ""))
             }
             Section {
                 LabeledContent("\(chosen.count) hóa đơn") {
-                    Text(Money.cash(Money.sum(chosen.map(\.total)))).font(.headline).foregroundStyle(.primary).monospacedDigit()
+                    Text(Money.cash(Money.sum(chosen.map(\.charges.total))))
+                        .font(.headline).foregroundStyle(Color.primary).monospacedDigit()
                 }
-            }
-            Section("Kỳ thuê") {
-                DayRow("Từ ngày", day: $from)
-                DayRow("Đến ngày", day: $to)
-            }
-            Section("Ngày ghi chỉ số") {
-                ForEach($items) { $item in
-                    DisclosureGroup(item.room.name) {
-                        DayRow("Ghi số cũ", day: $item.input.readFrom)
-                        DayRow("Ghi số mới", day: $item.input.readTo)
-                    }
-                }
+            } footer: {
+                Text("Gồm tiền phòng, điện, nước và dịch vụ." + (skipped > 0 ? " Bỏ qua \(skipped) phòng thiếu hoặc sai số." : ""))
             }
         }
         .onAppear(perform: load)
+    }
+
+    private func summary(_ bill: Bill) -> String {
+        "Thuê \(Day.display(bill.from)) – \(Day.display(bill.to))\nGhi \(Day.display(bill.readTo))"
     }
 
     private func load() {
@@ -234,26 +234,24 @@ struct ReviewForm: View {
         let book = store.book, month = store.month
         let rooms = book.readyRooms(in: month)
         items = rooms.compactMap { room in
-            guard case .ready(_, _, let charges) = book.reading(for: room, in: month) else { return nil }
-            return Item(room: room, total: charges.total, input: book.billInput(for: room, in: month))
+            guard case .ready = book.reading(for: room, in: month) else { return nil }
+            return Item(bill: book.newBill(for: room, in: month, today: Day.today))
         }
         skipped = rooms.count - items.count
-        from = month.day(1)
-        to = month.day(31)
     }
 
     private func save() throws -> Bool {
-        guard from <= to else { throw InputError("Ngày kết thúc kỳ thuê không được trước ngày bắt đầu.") }
-        if let wrong = chosen.first(where: { $0.input.readFrom > $0.input.readTo }) {
-            throw InputError("\(wrong.room.name): ngày ghi số mới đang trước ngày ghi số cũ.")
+        let bills = chosen
+        for bill in bills {
+            if let problem = bill.problem { throw InputError("\(bill.room.name): \(problem.message)") }
         }
-        let month = store.month
         let saved = try store.update { book in
-            for item in chosen {
-                var input = item.input
-                input.from = from
-                input.to = to
-                try book.addBill(input, roomID: item.room.id, in: month, today: Day.today)
+            for bill in bills {
+                // Đánh số lại theo thứ tự các phòng được chọn.
+                var bill = bill
+                bill.number = book.seq + 1
+                bill.memo = Payment.roomMemo(name: bill.room.name, month: bill.m, number: bill.number)
+                try book.addBill(bill)
             }
         }
         if saved { router.tab = .bills; router.billPath = [] }

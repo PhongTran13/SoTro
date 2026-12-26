@@ -7,6 +7,8 @@ enum AppTab: String { case overview, rooms, meters, bills, cash }
 enum AppSheet: Hashable, Identifiable {
     case room(Int?)
     case bill
+    case editBill(UUID)
+    case period(UUID)
     case review
     case cost(UUID?)
     case info

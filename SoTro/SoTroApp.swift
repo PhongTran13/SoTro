@@ -28,7 +28,8 @@ struct SoTroApp: App {
             }
             if let index = arguments.firstIndex(of: "-sheet"), arguments.indices.contains(index + 1) {
                 let sheets: [String: AppSheet] = ["room": .room(1), "bill": .bill, "review": .review, "schedule": .schedule,
-                                                  "transfer": .transfer, "info": .info, "cost": .cost(nil)]
+                                                  "transfer": .transfer, "info": .info, "edit": store.book.bills.first.map { AppSheet.editBill($0.uid) } ?? .bill,
+                                                  "period": store.book.bills.first.map { AppSheet.period($0.uid) } ?? .bill, "cost": .cost(nil)]
                 Router.shared.sheet = sheets[arguments[index + 1]]
             }
             if arguments.contains("-bill"), let bill = store.book.bills.first {

@@ -244,7 +244,7 @@ struct ScheduleForm: View {
                     }
                 }
             } footer: {
-                Text("Tháng ngắn hơn sẽ lấy ngày cuối tháng.")
+                Text("Đây là lịch nhắc. Tháng ngắn hơn sẽ lấy ngày cuối tháng. Kỳ tiền phòng bắt đầu từ ngày ghi mới thực tế của từng phòng.")
             }
             Section {
                 Toggle("Nhắc trước 2 ngày, lúc 08:00", isOn: $enabled)
