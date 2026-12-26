@@ -1,0 +1,30 @@
+import Foundation
+
+extension Bill {
+    /// Hóa đơn dạng chữ để gửi qua tin nhắn. Cũng dùng làm mô tả ảnh cho VoiceOver.
+    func text(title: String, payment: Payment?) -> String {
+        let cost = charges
+        var lines = [
+            "\(title) • \(room.name)",
+            "Hóa đơn tháng \(Day.display(m))",
+            room.person,
+            "",
+            "Tiền phòng: \(Money.cash(room.rent))",
+            "Điện (\(room.e) → \(ne)): \(cost.electricUsed) × \(Money.cash(room.electric)) = \(Money.cash(cost.electric))",
+            "Nước (\(room.w) → \(nw)): \(cost.waterUsed) × \(Money.cash(room.water)) = \(Money.cash(cost.water))",
+            "Dịch vụ: \(Money.cash(room.fee))",
+            "Tổng cộng: \(Money.cash(total))",
+            "Đã trả: \(Money.cash(paid))",
+            "Còn lại: \(Money.cash(due))",
+        ]
+        if let payment {
+            lines += [
+                "Ngân hàng: \(payment.bank)",
+                "Số TK: \(payment.account)",
+                "Chủ TK: \(payment.holder)",
+                "Nội dung: \(payment.memo)",
+            ]
+        }
+        return lines.joined(separator: "\n")
+    }
+}

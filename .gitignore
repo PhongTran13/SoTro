@@ -1,0 +1,8 @@
+.DS_Store
+build/
+DerivedData/
+xcuserdata/
+*.xcresult
+*.ipa
+# Bản sao lưu chứa thông tin khách thuê
+SoTro-*.json
