@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   test:
-    name: Kiểm thử
+    # Chung một máy: chỉ phải chờ máy một lần, và kiểm thử xong thì iPhone giả lập đã chạy ổn định.
+    name: Kiểm thử và chụp màn hình
     runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
@@ -27,29 +28,18 @@ jobs:
         run: |
           DEVICE=$(xcrun simctl list devices available | grep -E '^ +iPhone 1[67]( Pro)? \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
           bash .github/bao-loi.sh test.log xcodebuild test -project SoTro.xcodeproj -scheme SoTro \
-            -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+            -destination "id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath build CODE_SIGNING_ALLOWED=NO
           echo "::notice title=Kiểm thử::$(grep -E 'Executed [0-9]+ test' test.log | tail -1)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: nhat-ky-kiem-thu
           path: test.log
-
-  screenshots:
-    name: Chụp màn hình
-    runs-on: macos-15-intel
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - name: Chọn Xcode 26
-        run: |
-          APP=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
-          sudo xcode-select -s "$APP"
-          echo "::notice title=Xcode::$(xcodebuild -version | tr '\n' ' ')"
       - name: Biên dịch và chụp
+        if: ${{ !cancelled() }}
         run: |
           DEVICE=$(xcrun simctl list devices available | grep -E '^ +iPhone 1[67]( Pro)? \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
-          xcrun simctl boot "$DEVICE" &
+          xcrun simctl boot "$DEVICE" || true
           bash .github/bao-loi.sh build.log xcodebuild build -project SoTro.xcodeproj -scheme SoTro \
             -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO
           xcrun simctl bootstatus "$DEVICE" -b
@@ -57,15 +47,15 @@ jobs:
           mkdir -p shots
           shot() {
             xcrun simctl launch --terminate-running-process "$DEVICE" vn.troviet.sotro -demo "${@:2}"
-            sleep 5
+            sleep 9
             xcrun simctl io "$DEVICE" screenshot "shots/$1.png"
             check "$1"
           }
           # Màn hình trắng thì chờ thêm; vẫn trắng thì ghi lại app đang kẹt ở đâu.
           check() {
-            for i in 1 2 3 4; do
+            for i in 1 2 3 4 5 6 7 8; do
               if [ "$(stat -f%z "shots/$1.png")" -gt 120000 ]; then
-                [ $i -gt 1 ] && echo "::notice title=Mở chậm::$1 hiện sau $((i * 6 - 1)) giây"
+                [ $i -gt 1 ] && echo "::notice title=Mở chậm::$1 hiện sau $((i * 6 + 3)) giây"
                 return 0
               fi
               sleep 6
